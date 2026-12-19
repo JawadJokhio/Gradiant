@@ -28,6 +28,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Health / Root routes
+@app.get("/")
+def root():
+    return {
+        "status": "ok",
+        "service": settings.app_name,
+        "docs": "/docs",
+        "health": "/health",
+    }
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
 # Include API Routers
 app.include_router(history_router)
 app.include_router(map_router)
