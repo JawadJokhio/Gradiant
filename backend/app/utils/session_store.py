@@ -5,6 +5,7 @@ Phase 2 will replace with MongoDB using the existing MONGO_URI from .env
 """
 import json
 import os
+import threading
 import uuid
 from datetime import datetime
 from typing import Optional
@@ -12,6 +13,7 @@ from pathlib import Path
 
 SESSION_DIR = Path(__file__).parent.parent.parent / "scratch" / "sessions"
 SESSION_DIR.mkdir(parents=True, exist_ok=True)
+_SESSION_LOCK = threading.RLock()
 
 
 def _get_session_path(session_id: str) -> Path:
@@ -46,17 +48,18 @@ def log_interaction(
 
     path = _get_session_path(session_id)
 
-    if path.exists():
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    else:
-        data = {"session_id": session_id, "interactions": [], "created_at": datetime.now().isoformat()}
+    with _SESSION_LOCK:
+        if path.exists():
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        else:
+            data = {"session_id": session_id, "interactions": [], "created_at": datetime.now().isoformat()}
 
-    data["interactions"].append(interaction)
-    data["last_active"] = datetime.now().isoformat()
+        data["interactions"].append(interaction)
+        data["last_active"] = datetime.now().isoformat()
 
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
 
     return interaction
 
@@ -91,4 +94,37 @@ def get_session_summary(session_id: str) -> dict:
         "first_interaction": interactions[0].get("timestamp"),
         "last_interaction": interactions[-1].get("timestamp"),
     }
+
+
+def save_assessment(session_id: str, assessment: dict) -> dict:
+    """Persist an explicitly requested answer assessment in the session record."""
+    path = _get_session_path(session_id)
+    with _SESSION_LOCK:
+        if path.exists():
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        else:
+            data = {"session_id": session_id, "interactions": [], "created_at": datetime.now().isoformat()}
+
+        data.setdefault("assessments", []).append(assessment)
+        data["last_active"] = datetime.now().isoformat()
+
+        # Replace atomically so a partially written assessment does not corrupt the session file.
+        temporary_path = path.with_suffix(".tmp")
+        with open(temporary_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        os.replace(temporary_path, path)
+    return assessment
+
+
+def get_session_assessments(session_id: str) -> list:
+    """Return saved answer assessments, ignoring corrupt or missing session files."""
+    path = _get_session_path(session_id)
+    if not path.exists():
+        return []
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f).get("assessments", [])
+    except (json.JSONDecodeError, OSError):
+        return []
 

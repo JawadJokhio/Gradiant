@@ -15,6 +15,7 @@ import WeaknessAnalysis from './components/WeaknessAnalysis'
 import PaperExplorer from './components/PaperExplorer'
 import MathModule from './components/math/MathModule'
 import SessionTracker from './components/SessionTracker'
+import AnswerAssessment from './components/AnswerAssessment'
 
 const subjectsData = {
     history: { id: 'history', name: 'History', color: 'from-purple-600 to-purple-800' },
@@ -79,6 +80,10 @@ function App() {
 
         if (activeSubject === 'economics' && activeMode === 'paper2') {
             return <Paper2Examiner onBack={handleBack} />
+        }
+
+        if (activeMode === 'assessment') {
+            return <AnswerAssessment subject={subjectsData[activeSubject]} onBack={handleBack} />
         }
 
         if (activeMode === 'text' || activeMode === 'vision') {

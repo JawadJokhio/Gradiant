@@ -11,6 +11,7 @@ from app.services.ocr_service import OCRService
 from app.utils.helpers import extract_base64_from_file
 
 router = APIRouter(prefix="/api/ocr", tags=["OCR"])
+MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024
 
 
 def get_ocr_service(
@@ -34,9 +35,16 @@ async def extract_text_from_image(
     - handwriting → Skips directly to Gemini Vision for best accuracy
     - math      → EasyOCR pass; caller should treat output as raw equation text
     """
+    if image.content_type and not image.content_type.startswith("image/"):
+        raise HTTPException(status_code=415, detail="Upload an image file.")
+
     try:
-        content = await image.read()
+        content = await image.read(MAX_IMAGE_SIZE_BYTES + 1)
+        if len(content) > MAX_IMAGE_SIZE_BYTES:
+            raise HTTPException(status_code=413, detail="Image must be 10 MB or smaller.")
         base64_img = extract_base64_from_file(content)
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Failed to read image: {e}")
 

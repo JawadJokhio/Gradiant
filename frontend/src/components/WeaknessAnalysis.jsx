@@ -10,9 +10,12 @@ import { sessionId } from './SessionTracker'
 export default function WeaknessAnalysis({ onBack }) {
     const [analysis, setAnalysis] = useState(null)
     const [loading, setLoading] = useState(true)
+    const [assessmentProgress, setAssessmentProgress] = useState(null)
+    const [progressLoading, setProgressLoading] = useState(true)
 
     useEffect(() => {
         fetchAnalysis()
+        fetchAssessmentProgress()
     }, [])
 
     const fetchAnalysis = async () => {
@@ -29,6 +32,22 @@ export default function WeaknessAnalysis({ onBack }) {
             console.error("Error fetching analysis:", error)
         } finally {
             setLoading(false)
+        }
+    }
+
+    const fetchAssessmentProgress = async () => {
+        try {
+            setProgressLoading(true)
+            const response = await fetch('http://localhost:8000/api/assessments/progress', {
+                headers: { 'X-Session-ID': sessionId },
+            })
+            if (!response.ok) throw new Error('Could not load evaluated-answer progress.')
+            setAssessmentProgress(await response.json())
+        } catch (error) {
+            console.error('Error fetching evaluated-answer progress:', error)
+            setAssessmentProgress(null)
+        } finally {
+            setProgressLoading(false)
         }
     }
 
@@ -74,7 +93,7 @@ export default function WeaknessAnalysis({ onBack }) {
                             </div>
                             <div className="h-10 w-[1px] bg-[var(--border-color)]"></div>
                             <div className="px-4 py-1.5 rounded-full bg-[var(--accent-gold)]/10 text-[var(--accent-gold)] text-[10px] font-black uppercase tracking-widest border border-[var(--accent-gold)]/20">
-                                AI Diagnostic Active
+                                Practice Progress
                             </div>
                         </div>
                         <div>
@@ -82,7 +101,7 @@ export default function WeaknessAnalysis({ onBack }) {
                                 Weakness Analysis
                             </h1>
                             <p className="text-[var(--text-muted)] text-lg md:text-xl font-medium mt-3 max-w-2xl leading-relaxed">
-                                Continuous diagnostic engine powered by Cambridge mark schemes, exam auditor feedback, and spaced repetition decay.
+                                Review progress from submitted answers and keep older study-interaction estimates clearly separate.
                             </p>
                         </div>
                     </div>
@@ -93,16 +112,69 @@ export default function WeaknessAnalysis({ onBack }) {
                             <span className="text-xl font-black">{Math.round(readinessScore)}%</span>
                         </div>
                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">Exam Readiness</p>
-                            <p className="text-base font-black text-[var(--primary-purple)]">
-                                {readinessScore >= 75 ? 'Distinction Pace' : readinessScore >= 50 ? 'Steady Progress' : 'Needs Reinforcement'}
-                            </p>
+                            <p className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">Legacy activity estimate</p>
+                            <p className="text-base font-black text-[var(--primary-purple)]">Not a calibrated grade or readiness result</p>
                             <span className="text-xs text-[var(--text-muted)]">
                                 {analysis?.total_interactions ?? 0} tracked sessions
                             </span>
                         </div>
                     </div>
                 </header>
+
+                <section className="space-y-6" aria-labelledby="evaluated-progress-heading">
+                    <div className="flex flex-wrap items-end justify-between gap-4">
+                        <div>
+                            <h2 id="evaluated-progress-heading" className="text-2xl font-black text-[var(--primary-purple)]">Evaluated-answer progress</h2>
+                            <p className="mt-1 max-w-3xl text-sm text-[var(--text-muted)]">Only answers the student chose to evaluate appear here. Repeated practice priorities use the same student-supplied criteria and require at least three attempts; estimates without criteria are not used to diagnose a skill.</p>
+                        </div>
+                        <button onClick={fetchAssessmentProgress} className="rounded-xl border border-[var(--border-color)] px-4 py-2 text-xs font-bold text-[var(--primary-purple)]">Refresh progress</button>
+                    </div>
+                    {progressLoading ? (
+                        <div className="rounded-2xl bg-[var(--bg-card)] p-6 text-sm text-[var(--text-muted)]">Loading assessed progress…</div>
+                    ) : !assessmentProgress ? (
+                        <div className="rounded-2xl bg-[var(--bg-card)] p-6 text-sm text-[var(--text-muted)]">Assessed progress is currently unavailable. Try refreshing after the backend is running.</div>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                            {assessmentProgress.subject_summaries.map((summary) => {
+                                const trackedSkills = assessmentProgress.skill_progress.filter((item) => item.subject === summary.subject).slice(0, 4)
+                                const subjectName = summary.subject === 'math' ? 'Mathematics' : summary.subject.charAt(0).toUpperCase() + summary.subject.slice(1)
+                                return (
+                                    <article key={summary.subject} className="space-y-4 rounded-[2rem] border border-[var(--border-color)] bg-[var(--bg-card)] p-6 shadow-lg shadow-purple-900/5">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <h3 className="text-lg font-black text-[var(--primary-purple)]">{subjectName}</h3>
+                                                <p className="text-xs text-[var(--text-muted)]">{summary.total_assessments} evaluated answer{summary.total_assessments === 1 ? '' : 's'} · {summary.diagnostic_assessments} usable criteria-backed results</p>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="text-xl font-black">{summary.criteria_score_percent === null ? '—' : `${summary.criteria_score_percent}%`}</div>
+                                                <div className="text-[10px] text-[var(--text-muted)]">weighted practice points</div>
+                                            </div>
+                                        </div>
+                                        {summary.low_confidence_assessments > 0 && <p className="text-[10px] text-[var(--text-muted)]">{summary.low_confidence_assessments} low-confidence result{summary.low_confidence_assessments === 1 ? '' : 's'} excluded from skill diagnostics.</p>}
+                                        {trackedSkills.length ? (
+                                            <ul className="space-y-2">
+                                                {trackedSkills.map((item, index) => (
+                                                    <li key={`${item.criterion}-${item.topic_tag || ''}-${index}`} className={`rounded-xl border p-3 ${item.status === 'practice_priority' ? 'border-amber-400/40 bg-amber-500/5' : 'border-[var(--border-color)] bg-[var(--bg-cream)]/50'}`}>
+                                                        <div className="flex justify-between gap-3"><p className="text-sm font-bold">{item.criterion}</p><span className="text-[10px] font-black uppercase text-[var(--text-muted)]">{item.status.replaceAll('_', ' ')}</span></div>
+                                                        <p className="mt-1 text-xs text-[var(--text-muted)]">{item.topic_tag ? `${item.topic_tag} · ` : ''}{item.attempts} matching attempts · {item.attainment_percent}% of marks</p>
+                                                        {item.latest_feedback && <p className="mt-2 text-xs leading-relaxed"><strong>Recent next step:</strong> {item.latest_feedback}</p>}
+                                                        {item.trend_change_percentage_points !== null && <p className="mt-1 text-xs font-bold">Recent change: {item.trend_change_percentage_points > 0 ? '+' : ''}{item.trend_change_percentage_points} points</p>}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ) : (
+                                            <p className="rounded-xl bg-[var(--bg-cream)] p-3 text-xs leading-relaxed text-[var(--text-muted)]">
+                                                {summary.diagnostic_assessments === 0
+                                                    ? 'No eligible criteria-backed results for skill analysis yet. Low-confidence results and indicative estimates are tracked separately and do not diagnose skills.'
+                                                    : 'No criteria-level skill records are available for this subject yet.'}
+                                            </p>
+                                        )}
+                                    </article>
+                                )
+                            })}
+                        </div>
+                    )}
+                </section>
 
                 {/* Study Suggestion Alert Banner */}
                 {analysis?.study_session_suggestion && (
@@ -131,9 +203,9 @@ export default function WeaknessAnalysis({ onBack }) {
                             </div>
                             <div>
                                 <h2 className="text-2xl font-black uppercase tracking-tighter text-[var(--primary-purple)]">
-                                    Identified Weak Areas
+                                    Legacy activity signals
                                 </h2>
-                                <p className="text-xs text-[var(--text-muted)]">Topics requiring focused revision</p>
+                                <p className="text-xs text-[var(--text-muted)]">May include AI interactions, not only submitted student answers</p>
                             </div>
                         </div>
 
@@ -141,8 +213,8 @@ export default function WeaknessAnalysis({ onBack }) {
                             {weakAreas.length === 0 ? (
                                 <div className="p-8 text-center text-[var(--text-muted)] bg-[var(--primary-purple-light)]/5 rounded-3xl">
                                     <CheckCircle2 size={36} className="mx-auto text-emerald-500 mb-3" />
-                                    <p className="font-bold text-sm">No critical weak areas detected yet!</p>
-                                    <p className="text-xs mt-1">Keep solving past paper questions to train the diagnostic engine.</p>
+                                    <p className="font-bold text-sm">No legacy activity signals available.</p>
+                                    <p className="text-xs mt-1">Use the evaluated-answer progress above for answer-based diagnostic signals.</p>
                                 </div>
                             ) : (
                                 weakAreas.map((area, idx) => {
@@ -200,8 +272,8 @@ export default function WeaknessAnalysis({ onBack }) {
                                 <Lightbulb size={28} className="text-[var(--accent-gold)]" />
                             </div>
                             <div>
-                                <h2 className="text-2xl font-black uppercase tracking-[0.1em]">Strategic Action Plan</h2>
-                                <p className="text-xs text-purple-200 dark:text-purple-950/70">7-Day Personalized Cambridge Syllabus Protocol</p>
+                                <h2 className="text-2xl font-black uppercase tracking-[0.1em]">Legacy Study Suggestions</h2>
+                                <p className="text-xs text-purple-200 dark:text-purple-950/70">Generated from historical interaction logs; not syllabus-verified progress</p>
                             </div>
                         </div>
 
@@ -218,11 +290,11 @@ export default function WeaknessAnalysis({ onBack }) {
                         <div className="pt-6 flex flex-wrap items-center gap-6 relative z-10 border-t border-white/10 dark:border-black/10 text-xs">
                             <div className="flex items-center gap-2">
                                 <BarChart3 size={18} className="text-[var(--accent-gold)]" />
-                                <span className="font-black uppercase tracking-widest opacity-80">Priority: High</span>
+                                        <span className="font-black uppercase tracking-widest opacity-80">Indicative only</span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <Sparkles size={18} className="text-emerald-400 dark:text-emerald-800" />
-                                <span className="font-black uppercase tracking-widest opacity-80">Mark-Scheme Aligned</span>
+                                <span className="font-black uppercase tracking-widest opacity-80">Not a verified mark-scheme score</span>
                             </div>
                         </div>
                     </motion.div>
@@ -245,7 +317,7 @@ export default function WeaknessAnalysis({ onBack }) {
                                         Recommended Practice Questions
                                     </h3>
                                     <p className="text-xs text-[var(--text-muted)]">
-                                        Curated from Cambridge Past Papers to reinforce your vulnerable topics
+                                        Retrieved from local repository data; verify the source and criteria before use
                                     </p>
                                 </div>
                             </div>
@@ -297,7 +369,7 @@ export default function WeaknessAnalysis({ onBack }) {
                         <h2 className="text-xs font-black uppercase tracking-[0.3em]">Executive Summary</h2>
                     </div>
                     <h3 className="text-2xl md:text-3xl font-black text-[var(--primary-purple)] leading-tight">
-                        Overall Performance Trajectory
+                        Legacy Interaction Summary
                     </h3>
                     <p className="text-lg text-[var(--text-muted)] font-medium leading-relaxed italic border-l-4 border-[var(--accent-gold)] pl-6 py-2">
                         {analysis?.summary || 'Complete study sessions to generate your comprehensive performance summary.'}

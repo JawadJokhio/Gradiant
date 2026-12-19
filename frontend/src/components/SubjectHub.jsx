@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Camera, MessageSquare, Globe, ArrowLeft, BookOpen, Layers, Info, BrainCircuit, Search, ChevronRight } from 'lucide-react'
+import { Camera, MessageSquare, Globe, ArrowLeft, BookOpen, Layers, Info, BrainCircuit, Search, ChevronRight, ClipboardCheck } from 'lucide-react'
 
 export default function SubjectHub({ subject, onSelectMode, onBack }) {
     return (
@@ -108,6 +108,26 @@ export default function SubjectHub({ subject, onSelectMode, onBack }) {
                         </div>
                         <div className="mt-auto flex items-center gap-2 text-xs font-black uppercase tracking-widest">
                             Run Analysis <ChevronRight size={18} />
+                        </div>
+                    </motion.button>
+
+                    {/* Student answer assessment card */}
+                    <motion.button
+                        whileHover={{ y: -8, boxShadow: '0 20px 40px rgba(0, 0, 0, 0.1)' }}
+                        onClick={() => onSelectMode('assessment')}
+                        className="group relative overflow-hidden p-8 rounded-[2.5rem] bg-[var(--bg-card)] border border-[var(--border-color)] transition-all text-left flex flex-col gap-6 shadow-xl shadow-purple-900/5 dark:shadow-black/20"
+                    >
+                        <div className="w-16 h-16 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                            <ClipboardCheck size={32} />
+                        </div>
+                        <div>
+                            <h3 className="text-2xl font-black text-[var(--primary-purple)] mb-2">Evaluate My Answer</h3>
+                            <p className="text-[var(--text-muted)] font-medium leading-relaxed">
+                                Upload or type your answer, review its OCR transcription, and choose whether to get provisional feedback saved to your progress.
+                            </p>
+                        </div>
+                        <div className="mt-auto flex items-center gap-2 text-xs font-black text-emerald-600 uppercase tracking-widest">
+                            Start an assessment <ChevronRight size={18} />
                         </div>
                     </motion.button>
 

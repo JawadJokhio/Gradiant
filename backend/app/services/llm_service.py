@@ -1,4 +1,4 @@
-﻿import base64
+import base64
 import json
 import requests
 from google import genai
@@ -82,7 +82,7 @@ class GeminiProvider(BaseLLMProvider):
             raise ValueError("Gemini API key missing")
         # Initialize the new Google GenAI client
         self.client = genai.Client(api_key=api_key)
-        self.model_id = getattr(settings, "gemini_model", "gemini-2.0-flash")
+        self.model_id = getattr(settings, "gemini_model", "gemini-3.5-flash-lite")
 
     def generate(self, system_prompt: str, user_prompt: str, max_tokens: int = 2000, temperature: float = 0.3) -> str:
         try:
@@ -105,7 +105,7 @@ class GeminiVisionProvider(BaseLLMProvider):
             raise ValueError("Gemini API key missing")
         # Initialize the new Google GenAI client
         self.client = genai.Client(api_key=api_key)
-        self.model_id = getattr(settings, "gemini_model", "gemini-2.0-flash")
+        self.model_id = getattr(settings, "gemini_model", "gemini-3.5-flash-lite")
 
     def generate(self, system_prompt: str, user_prompt: str, image_base64: str = None, max_tokens: int = 1500, temperature: float = 0.3) -> str:
         try:

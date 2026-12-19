@@ -27,5 +27,38 @@
     }
   ],
   "created_at": "2026-10-31T17:15:29.757653",
-  "last_active": "2026-10-31T17:16:58.732599"
+  "last_active": "2026-12-19T18:48:50.746332",
+  "assessments": [
+    {
+      "assessment_id": "461342f3-4fd3-4c38-86f7-7ec8ee8c69ea",
+      "subject": "history",
+      "question_text": "Why did the Mughal Empire decline after the death of Aurangzeb?",
+      "answer_text": "1. Weak successors: Aurangzeb's successors were weak and lacked leadership qualities.\n2. Wars of succession: Mughal princes fought among themselves for the throne.\n3. Financial problems: Continuous wars drained the empire's wealth.\n4. Administrative problems: Corruption increased and the central government became weak.\n5. Foreign invasions: Nadir Shah invaded India in 1739 and looted Delhi.\n6. Rise of regional powers: Marathas, Sikhs and other regional groups challenged Mughal authority.\n7. British expansion: The East India Company gradually increased its political and military control.",
+      "marks_awarded": 6,
+      "marks_available": 7,
+      "criteria": [
+        {
+          "criterion": "Historical Knowledge and Explanation of Mughal Decline",
+          "marks_awarded": 6,
+          "marks_available": 7,
+          "evidence": "The student provides seven distinct, historically accurate points including weak successors, wars of succession, financial drain, administrative corruption, foreign invasions (Nadir Shah), rise of regional powers (Marathas, Sikhs), and British expansion.",
+          "feedback": "The points are accurate and well-structured, covering both internal and external factors. However, because it is presented as a list of bullet points rather than fully developed analytical paragraphs, it lacks deeper historical contextualization and evaluation of how these factors interconnected, which is usually required for full marks in a 7-mark question."
+        }
+      ],
+      "strengths": [
+        "Clear, structured list covering a wide range of relevant political, economic, and military factors.",
+        "Accurate historical details, such as mentioning Nadir Shah's invasion in 1739.",
+        "Balanced inclusion of both internal weaknesses and external pressures."
+      ],
+      "improvements": [
+        "Elaborate on the bullet points with contextual explanation and historical analysis.",
+        "Show how these different factors were linked (e.g., how continuous wars led to financial problems and administrative decay)."
+      ],
+      "overall_feedback": "This is a strong, concise answer that correctly identifies multiple key reasons for the decline of the Mughal Empire after Aurangzeb. Because no official marking criteria were provided, this is an indicative estimate based on typical history assessment practices. The student hits enough valid points to achieve 6 out of 7 marks, losing a mark only for the lack of prose development and analytical depth.",
+      "confidence": "medium",
+      "marking_basis": "indicative_estimate",
+      "provisional": true,
+      "created_at": "2026-12-19T13:48:50.745097+00:00"
+    }
+  ]
 }
