@@ -25,7 +25,8 @@ pytesseract
 # Required by both tiers for image loading
 Pillow
 
-# ── Data / utilities ─────────────────────────────────────────────────────────
+# ── NLP / Data / utilities ───────────────────────────────────────────────────
+nltk
 numpy
 torch        # required by easyocr (CPU-only is fine)
 torchvision  # required by easyocr
