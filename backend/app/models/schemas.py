@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import List, Literal, Optional
 
 # ─── Existing Schemas ─────────────────────────────────────────────────────────
@@ -120,6 +120,45 @@ class AssessmentProgressResponse(BaseModel):
     subject_summaries: List[SubjectProgressSummary]
     practice_priorities: List[SkillProgress]
     skill_progress: List[SkillProgress]
+
+# ─── AI-Generated Quiz ────────────────────────────────────────────────────────
+
+class QuizGenerationRequest(BaseModel):
+    subject: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    topic: Optional[str] = Field(default=None, min_length=1, max_length=160)
+    question_count: int = Field(default=5, ge=1, le=20)
+    difficulty: Literal["easy", "medium", "hard"] = "medium"
+
+    @field_validator("subject", "topic", mode="before")
+    @classmethod
+    def normalize_quiz_scope(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                raise ValueError("Subject and topic must contain text when provided.")
+        return value
+
+    @model_validator(mode="after")
+    def require_subject_or_topic(self):
+        if not self.subject and not self.topic:
+            raise ValueError("Provide a subject, a topic, or both.")
+        return self
+
+
+class GeneratedQuizOption(BaseModel):
+    key: Literal["A", "B", "C", "D"]
+    text: str = Field(min_length=1, max_length=500)
+
+
+class GeneratedQuizQuestion(BaseModel):
+    prompt: str = Field(min_length=1, max_length=2000)
+    options: List[GeneratedQuizOption] = Field(min_length=4, max_length=4)
+    correct_option: Literal["A", "B", "C", "D"] = Field(alias="correctOption")
+    marks: float = Field(default=1, gt=0, le=1000)
+
+
+class QuizGenerationResponse(BaseModel):
+    questions: List[GeneratedQuizQuestion]
 
 # ─── Weakness Tracking Schemas ────────────────────────────────────────────────
 
