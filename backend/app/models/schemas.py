@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import List, Literal, Optional
 
 # ─── Existing Schemas ─────────────────────────────────────────────────────────
@@ -124,25 +124,28 @@ class AssessmentProgressResponse(BaseModel):
 # ─── AI-Generated Quiz ────────────────────────────────────────────────────────
 
 class QuizGenerationRequest(BaseModel):
-    subject: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    subject: str = Field(min_length=1, max_length=100)
     topic: Optional[str] = Field(default=None, min_length=1, max_length=160)
     question_count: int = Field(default=5, ge=1, le=20)
     difficulty: Literal["easy", "medium", "hard"] = "medium"
 
-    @field_validator("subject", "topic", mode="before")
+    @field_validator("subject", mode="before")
     @classmethod
-    def normalize_quiz_scope(cls, value):
+    def validate_quiz_subject(cls, value):
+        from app.core.caie_syllabus import resolve_syllabus
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("A supported CAIE O-Level subject is required.")
+        spec = resolve_syllabus(value)
+        return spec.key
+
+    @field_validator("topic", mode="before")
+    @classmethod
+    def normalize_quiz_topic(cls, value):
         if isinstance(value, str):
             value = value.strip()
             if not value:
-                raise ValueError("Subject and topic must contain text when provided.")
+                return None
         return value
-
-    @model_validator(mode="after")
-    def require_subject_or_topic(self):
-        if not self.subject and not self.topic:
-            raise ValueError("Provide a subject, a topic, or both.")
-        return self
 
 
 class GeneratedQuizOption(BaseModel):
@@ -151,13 +154,20 @@ class GeneratedQuizOption(BaseModel):
 
 
 class GeneratedQuizQuestion(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     prompt: str = Field(min_length=1, max_length=2000)
     options: List[GeneratedQuizOption] = Field(min_length=4, max_length=4)
     correct_option: Literal["A", "B", "C", "D"] = Field(alias="correctOption")
     marks: float = Field(default=1, gt=0, le=1000)
+    syllabus_topic: Optional[str] = Field(default=None, alias="syllabusTopic", max_length=200)
 
 
 class QuizGenerationResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    syllabus_code: Optional[str] = Field(default=None, alias="syllabusCode")
+    syllabus_title: Optional[str] = Field(default=None, alias="syllabusTitle")
     questions: List[GeneratedQuizQuestion]
 
 # ─── Weakness Tracking Schemas ────────────────────────────────────────────────
