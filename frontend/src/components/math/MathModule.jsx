@@ -19,8 +19,10 @@ export default function MathModule({ onBack }) {
     const textareaRef = useRef(null)
     const fileInputRef = useRef(null)
 
-    // Validation: if image is present, marks is not strictly required if using Auto
-    const isValid = (question.trim().length >= 3 || image) && (marks !== null || image)
+    // Validation: image mode allows Auto/unselected marks; text mode requires an explicit numeric mark
+    const isValid = image
+        ? true
+        : (question.trim().length >= 3 && typeof marks === 'number' && marks >= 1)
 
     const handleSolve = useCallback(async () => {
         if (!isValid || loading) return
@@ -34,7 +36,9 @@ export default function MathModule({ onBack }) {
                 const formData = new FormData()
                 formData.append('image', image)
                 formData.append('query', question.trim())
-                formData.append('marks', marks === 'Auto' ? '4' : marks.toString())
+                if (typeof marks === 'number' && marks >= 1) {
+                    formData.append('marks', marks.toString())
+                }
                 
                 res = await fetch('http://localhost:8000/api/math/analyze-image', {
                     method: 'POST',
@@ -46,8 +50,8 @@ export default function MathModule({ onBack }) {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         question: question.trim(),
-                        question_number: parseInt(questionNumber),
-                        marks: marks === 'Auto' || marks === null ? 1 : parseInt(marks),
+                        question_number: parseInt(questionNumber) || 1,
+                        marks: parseInt(marks),
                     }),
                 })
             }
@@ -306,8 +310,8 @@ export default function MathModule({ onBack }) {
                             style={{ background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.12)' }}>
                             <AlertTriangle size={14} style={{ color: '#f59e0b', marginTop: 1, flexShrink: 0 }} />
                             <div className="text-xs space-y-1" style={{ color: 'rgba(255,255,255,0.5)' }}>
-                                {!marks && <p>• Marks are required (controls solution depth)</p>}
-                                {question.trim().length < 3 && <p>• Please enter your question</p>}
+                                {!image && typeof marks !== 'number' && <p>• Select explicit numeric marks (Auto only works with an image)</p>}
+                                {!image && question.trim().length < 3 && <p>• Please enter your question</p>}
                             </div>
                         </div>
                     )}

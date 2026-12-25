@@ -106,15 +106,14 @@ async def analyze_image(
         except Exception:
             pass  # OCR failure is non-blocking; falls through to vision model
 
-        if ocr_question_text:
-            effective_marks = marks or 4
+        if ocr_question_text and marks is not None:
             result = solve_math_question(
                 question=ocr_question_text,
                 question_number=1,
-                marks=effective_marks,
+                marks=marks,
             )
         else:
-            # Full vision path - original behaviour
+            # Full vision path (also used when marks is None / Auto so marks can be detected from the image)
             result = solve_math_image_question(
                 image_base64=base64_img,
                 query=query,

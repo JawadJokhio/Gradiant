@@ -60,10 +60,10 @@ export default function HistoryExaminer({ onBack }) {
     }
 
     const renderAudit = (content) => {
-        const auditIndex = content.indexOf('[EXAMINER AUDIT]')
-        if (auditIndex === -1) return null
+        const auditMatch = content.match(/\[EXAMINER AUDIT[^\]]*\]/i)
+        if (!auditMatch) return null
 
-        const auditText = content.substring(auditIndex + 16).trim()
+        const auditText = content.substring(auditMatch.index).trim()
         return (
             <div className="mt-8 p-6 bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/20 rounded-3xl flex items-start gap-4">
                 <ShieldCheck className="text-emerald-600 mt-1 shrink-0" size={24} />
@@ -76,8 +76,8 @@ export default function HistoryExaminer({ onBack }) {
     }
 
     const renderContent = (content) => {
-        const auditIndex = content.indexOf('[EXAMINER AUDIT]')
-        const cleanContent = auditIndex !== -1 ? content.substring(0, auditIndex) : content
+        const auditMatch = content.match(/\[EXAMINER AUDIT[^\]]*\]/i)
+        const cleanContent = auditMatch ? content.substring(0, auditMatch.index) : content
 
         return cleanContent.split('\n').map((line, i) => {
             if (line.match(/^REASON \d:|^POINT:|^INTRODUCTION:|^AGREE SECTION:|^DISAGREE SECTION:|^FINAL JUDGEMENT:/i)) {

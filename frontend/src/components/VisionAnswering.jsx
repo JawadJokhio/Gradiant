@@ -10,7 +10,12 @@ export default function VisionAnswering({ onBack, initialSubject }) {
     const [selectedImage, setSelectedImage] = useState(null)
     const [imageFile, setImageFile] = useState(null)
     const [subject] = useState(initialSubject || 'history')
-    const [marks, setMarks] = useState(4)
+    const [marks, setMarks] = useState(() => {
+        const s = initialSubject || 'history'
+        if (s === 'history') return 3
+        if (s === 'math') return 'Auto'
+        return 4
+    })
     const [isAnalyzing, setIsAnalyzing] = useState(false)
     const [answer, setAnswer] = useState(null)
     const [mathSolution, setMathSolution] = useState(null)
@@ -36,7 +41,9 @@ export default function VisionAnswering({ onBack, initialSubject }) {
         formData.append('image', imageFile)
         formData.append('subject', subject)
         formData.append('mode', 'vision')
-        formData.append('marks', marks.toString())
+        if (marks !== 'Auto' && marks !== null && marks !== undefined) {
+            formData.append('marks', marks.toString())
+        }
         if (extractedOcr) formData.append('query', extractedOcr)
 
         const endpoint = subject === 'history'
@@ -92,22 +99,22 @@ export default function VisionAnswering({ onBack, initialSubject }) {
                     <div className={`px-4 py-1.5 rounded-full bg-[var(--primary-purple-light)]/10 border border-[var(--border-color)] text-[var(--primary-purple)] text-[10px] font-black uppercase tracking-widest`}>
                         {subject}
                     </div>
-                    {subject !== 'math' && (
-                        <div className="flex items-center gap-3 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl px-4 py-2 shadow-sm">
-                            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-tighter">Marks Selection</span>
-                            <select
-                                value={marks}
-                                onChange={(e) => setMarks(Number(e.target.value))}
-                                className="bg-transparent text-sm font-black focus:outline-none text-[var(--primary-purple)] cursor-pointer"
-                            >
-                                {subject === 'history' ? (
-                                    [3, 5].map(m => <option key={m} value={m} className="bg-[var(--bg-card)]">{m}</option>)
-                                ) : (
-                                    [1, 2, 3, 4, 5, 6, 8, 10, 12, 14].map(m => <option key={m} value={m} className="bg-[var(--bg-card)]">{m}</option>)
-                                )}
-                            </select>
-                        </div>
-                    )}
+                    <div className="flex items-center gap-3 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl px-4 py-2 shadow-sm">
+                        <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-tighter">Marks Selection</span>
+                        <select
+                            value={marks}
+                            onChange={(e) => setMarks(e.target.value === 'Auto' ? 'Auto' : Number(e.target.value))}
+                            className="bg-transparent text-sm font-black focus:outline-none text-[var(--primary-purple)] cursor-pointer"
+                        >
+                            {subject === 'history' ? (
+                                [3, 5].map(m => <option key={m} value={m} className="bg-[var(--bg-card)]">{m}</option>)
+                            ) : subject === 'math' ? (
+                                ['Auto', 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20].map(m => <option key={m} value={m} className="bg-[var(--bg-card)]">{m}</option>)
+                            ) : (
+                                [1, 2, 3, 4, 5, 6, 8, 10, 12, 14].map(m => <option key={m} value={m} className="bg-[var(--bg-card)]">{m}</option>)
+                            )}
+                        </select>
+                    </div>
                 </div>
             </header>
 

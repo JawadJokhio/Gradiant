@@ -16,18 +16,10 @@ pydantic
 pydantic-settings
 python-dotenv
 
-# ── OCR libraries (Tier 1 & 2) ───────────────────────────────────────────────
-# Tier 1: EasyOCR – bilingual English + Urdu, no system install needed
-easyocr
-# Tier 2: Tesseract wrapper – requires Tesseract binary installed separately
-#   Windows installer: https://github.com/UB-Mannheim/tesseract/wiki
-pytesseract
-# Required by both tiers for image loading
+# ── Image & NLP / Utilities ──────────────────────────────────────────────────
+# Note: OCR on Render uses Gemini Vision (Tier 3 in ocr_service.py) via google-genai.
+# For optional offline EasyOCR/Tesseract locally, install requirements-local-ocr.txt.
 Pillow
-
-# ── NLP / Data / utilities ───────────────────────────────────────────────────
 nltk
 numpy
-torch        # required by easyocr (CPU-only is fine)
-torchvision  # required by easyocr
 

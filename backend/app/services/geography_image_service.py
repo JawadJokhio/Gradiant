@@ -135,13 +135,12 @@ class GeographyImageAnalysisService:
         ==================================================
 
         INSTRUCTIONS:
-        1. Identify the EXACT question parts and their assigned MARKS from the extracted content.
+        1. Identify the EXACT question parts from the extracted content.
         2. Use the extraction's spatial data (descriptions of where X and Y are) to accurately answer location-based questions.
-        3. If MARKS are identified from the image for a part (e.g., [3]), provide exactly that many distinct, mark-worthy points.
-        4. If NO marks are visible in the image for a part, default to providing {marks} mark-worthy points.
-        5. For "Using Fig. X only" questions, restrict yourself STRICTLY to the extracted figure data.
-        6. Format clearly: use bold question parts (e.g. **(i)**, **(ii)**) and bullet points for multiple marks.
-        7. End with a brief **Tutor Wisdom** tip relevant to the question type.
+        3. Strictly calibrate your answer to {marks} mark-worthy point(s) (the user-selected target). Do NOT write extra points for a different mark total unless the user asks for all sub-parts without specifying marks.
+        4. For "Using Fig. X only" questions, restrict yourself STRICTLY to the extracted figure data.
+        5. Format clearly: use bold question parts (e.g. **(i)**, **(ii)**) and bullet points for multiple marks.
+        6. End with a brief **Tutor Wisdom** tip relevant to the question type.
         """
         user_prompt = f"Answer all question parts found in the image. User note: {query}"
 
@@ -160,8 +159,7 @@ class GeographyImageAnalysisService:
         EXAMINER RULES:
         1. SPATIAL ACCURACY: Identify markers like X, Y, W, Z by looking at their EXACT location on the map. 
            - Look for nearby features (rivers, settlements, boundaries, mountains) to determine what they represent.
-        2. MARK ENFORCEMENT: Identify the marks for the question from the image (e.g. [2]). 
-           - Provide EXACTLY that many distinct points. If marks are not visible, provide {marks} points.
+        2. MARK ENFORCEMENT: Provide EXACTLY {marks} distinct, mark-worthy point(s) matching the user's selected mark target ({marks}). Do NOT expand or shrink to a different mark total.
         3. SOURCE CONTROL: If the question says "Using Fig. X only", use ONLY details visible in the image.
         4. FORMATTING: Use bold sub-parts (e.g. (i), (ii)) and bullet points.
         5. TUTOR WISDOM: End with a "Tutor Wisdom" advice based on common examiner report pitfalls for this topic.

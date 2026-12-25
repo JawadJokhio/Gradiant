@@ -41,7 +41,11 @@ START answer with:
 • Role/title
 • Movement association
 
-STEP 3 — MARK STRUCTURE ENFORCEMENT
+STEP 3 — MARK STRUCTURE ENFORCEMENT (TARGET: {marks} MARKS)
+
+3 MARK:
+• Concise factual answer with 3 distinct relevant points (or one tight factual paragraph).
+• NO long evaluation, comparison, or essay conclusion.
 
 4 MARK:
 • EXACTLY TWO reasons
@@ -50,9 +54,16 @@ STEP 3 — MARK STRUCTURE ENFORCEMENT
 • NO comparison
 • NO conclusion
 
+5 MARK:
+• FIVE specific, mark-worthy factual/analytical points (or 2–3 brief developed points totalling 5 marks).
+• Keep each point concise and evidence-led.
+
 7 MARK:
 • THREE developed reasons
 • No sustained judgement
+
+10 MARK:
+• Balanced two-sided response (at least 2 points each side) with a brief concluding judgement.
 
 14 MARK:
 • INTRODUCTION
@@ -61,7 +72,7 @@ STEP 3 — MARK STRUCTURE ENFORCEMENT
 • FINAL JUDGEMENT
 • Sustained comparison required
 
-If violated → internally regenerate.
+Follow the exact {marks}-mark structure above. If violated → internally regenerate.
 
 STEP 4 — NIGEL KELLY EVIDENCE CONTROL
 Only use evidence from CONTEXT.
@@ -90,8 +101,11 @@ If evaluating significance within a period:
 
 STEP 5 — LENGTH NORMALISER
 Target:
+3m → ~70 words
 4m → ~120 words
+5m → ~150 words
 7m → ~240 words
+10m → ~350 words
 14m → ~500 words
 
 Trim or extend silently.
@@ -100,15 +114,30 @@ STEP 6 — EXAMINER BAND GENERATOR
 
 Use rubric:
 
+3m:
+3 accurate points → 3
+2 accurate points → 2
+1 accurate point → 1
+
 4m:
 2 reasons complete → 4
 1 developed → 2–3
 simple list → 1
 
+5m:
+5 relevant evidenced points → 5
+3–4 points → 3–4
+basic description → 1–2
+
 7m:
 3 developed → 6–7
 2 developed → 4–5
 descriptive → 2–3
+
+10m:
+balanced + judgement → 8–10
+explained points → 5–7
+narrative → 1–4
 
 14m:
 evaluation + comparison → 12–14
@@ -118,7 +147,7 @@ narrative → 4–7
 STEP 7 — EXAMINER AUDIT FORMAT
 Append ONLY:
 
-[EXAMINER AUDIT: X/{{marks}}]
+[EXAMINER AUDIT: X/{marks}]
 Band Level: L?
 Reason: concise examiner rationale
 
@@ -132,7 +161,7 @@ STEP 9 — TONE
 Formal Cambridge examiner.
 
 STEP 10 — FAILSAFE
-If uncertain → default to 4m rules.
+Always honor the requested {marks}-mark structure; do NOT substitute 4-mark rules when another mark value was selected.
 
 ===== CONTEXT =====
 {context}

@@ -56,8 +56,16 @@ def _get_past_paper_context(question: str, marks: int) -> str:
     if not best_matches:
         return ""
 
-    # Sort by overlap score, take top 3
-    best_matches.sort(key=lambda x: x[0], reverse=True)
+    # Sort by overlap score first, preferring examples closest to the requested mark value
+    best_matches.sort(
+        key=lambda x: (
+            x[0],
+            -abs(int(x[1].get("marks", marks) or marks) - marks)
+            if str(x[1].get("marks", "")).strip().isdigit()
+            else -99,
+        ),
+        reverse=True,
+    )
     top = best_matches[:3]
 
     lines = ["### Relevant Past Paper Mark Scheme Examples (Cambridge O-Level 4024):"]
@@ -113,8 +121,14 @@ STRICT OUTPUT RULES:
 }
 
 MARK SCHEME ACCURACY:
-- Calibrate the number of steps to the total marks. A 4-mark question should have roughly 3-4 distinct logical steps.
-- Use 'M1' for method marks, 'A1' for accuracy marks in the mark_commentary if possible.
+- Strictly calibrate the number of steps and explanation depth to the target marks:
+  - 1 mark: 1 direct step with the exact answer (e.g., B1).
+  - 2 marks: 1–2 concise steps (e.g., M1, A1).
+  - 3 marks: 2–3 focused logical steps (e.g., M1, M1, A1 or M1, A2). Do NOT pad to 4–5 marks.
+  - 4 marks: 3–4 distinct logical steps.
+  - 5+ marks: full multi-step derivation matching the mark total.
+- Use 'M1' for method marks, 'A1' for accuracy marks, and 'B1' for independent marks in mark_commentary, ensuring the mark total matches the target marks.
+- Only populate 'detected_marks' with a positive integer if marks are visibly printed in an uploaded image; otherwise set 'detected_marks' to 0.
 
 MULTI-PART QUESTIONS:
 - If a question has parts (a), (b), (c) etc., you MUST solve ALL of them.
@@ -972,10 +986,11 @@ def solve_math_question(question: str, question_number: int, marks: int) -> dict
     context = get_math_context(question, marks=marks)
 
     user_prompt = (
-        f"EXAM QUESTION {question_number} [{marks} MARKS]\n\n"
+        f"EXAM QUESTION {question_number} [STRICT TARGET: {marks} MARK{'S' if marks != 1 else ''}]\n\n"
         f"{question.strip()}\n\n"
         f"As a master O-Level Cambridge 4024 examiner, provide a high-precision, step-by-step solution. "
-        f"The depth of your explanation and the number of steps must be strictly calibrated to the {marks} marks awarded. "
+        f"The depth of your explanation, the number of steps, and the mark allocation in mark_commentary "
+        f"MUST strictly match {marks} mark{'s' if marks != 1 else ''} — do NOT write a shorter or longer solution for a different mark count. "
         "Show all necessary algebraic manipulations and intermediate results. "
         "Use Unicode notation for all mathematical symbols."
         + (f"\n\n{context}" if context else "")
@@ -1104,10 +1119,15 @@ def check_math_image_relevance(image_base64: str, extracted_text: str = "") -> d
         "extracted_text": extracted_text
     }
 
-def solve_math_image_question(image_base64: str, query: str, marks: int) -> dict:
+def solve_math_image_question(image_base64: str, query: str, marks: int | None = None) -> dict:
     """
     Handles math image solving with relevance gate.
+    If `marks` is explicitly provided (not None), it is honored strictly.
+    If `marks` is None (Auto mode), the model detects marks from the image.
     """
+    user_specified_marks = marks is not None
+    prompt_marks = marks if user_specified_marks else 4
+
     # 1. Relevance Check
     relevance = check_math_image_relevance(image_base64)
     if not relevance.get("relevant"):
@@ -1119,7 +1139,7 @@ def solve_math_image_question(image_base64: str, query: str, marks: int) -> dict
 
     # 2. Vision Analysis & Solving
     extracted_text = relevance.get("extracted_text", "")
-    context = get_math_context(query, extracted_text)
+    context = get_math_context(query, extracted_text, marks=prompt_marks)
 
     # --- Detect question type for targeted prompting ---
     combined_text = f"{query} {extracted_text}"
@@ -1160,7 +1180,7 @@ def solve_math_image_question(image_base64: str, query: str, marks: int) -> dict
         if deterministic_solution:
             return {
                 "question_number": 1,
-                "marks": marks,
+                "marks": prompt_marks,
                 "steps": deterministic_solution["steps"],
                 "final_answer": deterministic_solution["final_answer"],
                 "mark_commentary": deterministic_solution["mark_commentary"],
@@ -1211,8 +1231,17 @@ def solve_math_image_question(image_base64: str, query: str, marks: int) -> dict
         + "\n\n" + context
     )
 
+    marks_instruction = (
+        f"This is a {marks}-mark Cambridge O-Level Mathematics question (user-specified target: EXACTLY {marks} mark{'s' if marks != 1 else ''}). "
+        f"Strictly calibrate step count, depth, and mark_commentary allocation to {marks} mark{'s' if marks != 1 else ''} — do NOT override with a different mark total."
+        if user_specified_marks
+        else (
+            "Detect the total marks printed on the question in the image and set 'detected_marks' to that integer. "
+            "If no marks are visible, default to 4 marks. Calibrate step count, depth, and mark_commentary allocation to those marks."
+        )
+    )
     user_prompt = (
-        f"This is a {marks}-mark Cambridge O-Level Mathematics question (multipart).\n"
+        f"{marks_instruction}\n"
         f"User query: {query}\n\n"
         f"TASK: Solve ONLY the visible question parts in the image. Use only the relationships explicitly stated in the image text. "
         f"Do not infer extra angle or algebraic relationships that are not visible in the question. "
@@ -1235,19 +1264,20 @@ def solve_math_image_question(image_base64: str, query: str, marks: int) -> dict
         data = json.loads(json_str)
         steps = _validate_steps(data.get("steps", []))
         
-        # --- IMPROVED MARK DETECTION PRIORITY ---
-        # If AI found marks in paper, use them. 
-        # If user passed 4 (default), but AI found 2, AI wins.
-        # If user passed something else, they probably know better.
+        # --- MARK DETECTION PRIORITY ---
+        # Explicit user-selected marks always win. Only use AI-detected marks in Auto mode (marks is None).
         ai_detected_marks = data.get("detected_marks")
-        final_marks = marks
-        if ai_detected_marks and ai_detected_marks > 0:
-            # If provided marks is 4 (the suspect default), update it.
-            if marks == 4:
-                final_marks = ai_detected_marks
-            else:
-                # If provided marks is significantly different, we trust AI findings more for '4'
-                final_marks = ai_detected_marks
+        try:
+            detected_int = int(ai_detected_marks) if ai_detected_marks is not None else 0
+        except (TypeError, ValueError):
+            detected_int = 0
+
+        if user_specified_marks:
+            final_marks = marks
+        elif detected_int > 0:
+            final_marks = detected_int
+        else:
+            final_marks = prompt_marks
 
         # Build visual: prefer our deterministic SVG for scatter, otherwise fall back to AI SVG
         visual_data = None

@@ -1,0 +1,13 @@
+# Optional local offline OCR dependencies (NOT installed on Render).
+# Render uses Gemini Vision OCR (Tier 3 in app/services/ocr_service.py) instead.
+# Install locally with:
+#   pip install -r requirements-local-ocr.txt
+
+# Tier 1: EasyOCR – bilingual English + Urdu
+easyocr
+torch
+torchvision
+
+# Tier 2: Tesseract wrapper – requires Tesseract binary installed separately
+#   Windows installer: https://github.com/UB-Mannheim/tesseract/wiki
+pytesseract
