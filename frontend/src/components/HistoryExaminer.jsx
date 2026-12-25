@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Send, Brain, BookOpen, User, Award, ShieldCheck, Info, Sparkles, ChevronRight, AlertTriangle, ArrowLeft, ChevronLeft, Sparkle } from 'lucide-react'
 import { logInteraction } from './SessionTracker'
