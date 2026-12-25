@@ -5,7 +5,7 @@ from app.core.exceptions import InvalidImageException
 from app.models.schemas import AIAnswerResponse
 from app.services.history_sources_service import HistorySourcesService
 from app.services.llm_service import LLMService
-from app.services.ocr_service import OCRService
+from app.services.ocr_service import OCRService, OCRValidationError
 from app.utils.helpers import extract_base64_from_file
 
 router = APIRouter(tags=["History Sources"])
@@ -30,13 +30,28 @@ async def analyze_history_sources_image_question(
 
     # OCR pre-pass: extract historical text/source from image
     ocr_text = ""
+    ocr_svc = OCRService(llm_service=llm_service)
     try:
-        ocr_svc = OCRService(llm_service=llm_service)
         ocr_res = ocr_svc.extract_text_from_base64(base64_img, mode="printed")
         if ocr_res.confidence > 0.3 and ocr_res.raw_text.strip():
             ocr_text = ocr_res.raw_text.strip()
     except Exception:
         pass
+
+    # If OCR extracted readable text, enforce the shared CAIE 2059/01 relevance gate
+    if ocr_text:
+        try:
+            ocr_svc.validate_extracted_text(ocr_text, subject="history", purpose="question")
+        except OCRValidationError as exc:
+            if exc.code == "IRRELEVANT_CONTENT":
+                return AIAnswerResponse(
+                    answer=(
+                        f"{exc.message} "
+                        f"Reason: {exc.reason or 'Content is outside CAIE O-Level Pakistan Studies History (2059/01).'} "
+                        "Please upload a source/question image from Pakistan Studies History Paper 1."
+                    ),
+                    marks=marks,
+                )
 
     combined_context = f"{query}\n\n[EXTRACTED SOURCE TEXT VIA OCR]:\n{ocr_text}".strip() if ocr_text else query
 

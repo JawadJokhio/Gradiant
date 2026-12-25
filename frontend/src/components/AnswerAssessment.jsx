@@ -98,11 +98,17 @@ export default function AnswerAssessment({ subject, onBack }) {
         const formData = new FormData()
         formData.append('image', file)
         formData.append('mode', mode)
+        formData.append('subject', subject.id)
+        formData.append('purpose', target === 'answer' ? 'answer' : 'question')
         try {
             const response = await fetch(`${BASE_URL}/api/ocr/extract`, { method: 'POST', body: formData })
-            const data = await response.json()
+            const data = await response.json().catch(() => ({}))
+            if (response.status === 422) {
+                const detail = data.detail || 'The image contains irrelevant content. Please use the right image.'
+                throw new Error(data.reason ? `${detail} (${data.reason})` : detail)
+            }
             if (!response.ok) throw new Error(data.detail || 'OCR could not read this image.')
-            if (!data.raw_text?.trim()) throw new Error('No text was detected. Enter or correct the text manually.')
+            if (!data.raw_text?.trim()) throw new Error('This image does not contain readable text. Please use the right image with clear text.')
             if (target === 'question') setQuestion(data.raw_text)
             else setAnswer(data.raw_text)
             setNotice(`OCR finished (${Math.round((data.confidence || 0) * 100)}% average confidence). Review and correct the text before evaluation.`)

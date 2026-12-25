@@ -3,7 +3,7 @@ from app.core.dependencies import get_geography_image_analysis_service, get_geog
 from app.services.geography_image_service import GeographyImageAnalysisService
 from app.services.geography_service import GeographyService
 from app.services.llm_service import LLMService
-from app.services.ocr_service import OCRService
+from app.services.ocr_service import OCRService, OCRValidationError
 from app.models.schemas import AIAnswerResponse
 from app.core.exceptions import InvalidImageException
 from app.utils.helpers import extract_base64_from_file
@@ -32,13 +32,28 @@ async def analyze_geography_image_question(
     # Extract printed text from the image before calling the vision model.
     # Enriches RAG query and reduces expensive vision API calls.
     ocr_text = ""
+    ocr_svc = OCRService(llm_service=llm_service)
     try:
-        ocr_svc = OCRService(llm_service=llm_service)
         ocr_result = ocr_svc.extract_text_from_base64(base64_img, mode="printed")
         if ocr_result.confidence > 0.3 and ocr_result.raw_text.strip():
             ocr_text = ocr_result.raw_text.strip()
     except Exception:
         pass  # OCR failure is non-blocking
+
+    # If OCR extracted readable text, enforce the shared CAIE 2059/02 relevance gate
+    if ocr_text:
+        try:
+            ocr_svc.validate_extracted_text(ocr_text, subject="geography", purpose="question")
+        except OCRValidationError as exc:
+            if exc.code == "IRRELEVANT_CONTENT":
+                return AIAnswerResponse(
+                    answer=(
+                        f"{exc.message} "
+                        f"Reason: {exc.reason or 'Content is outside CAIE O-Level Geography (2059/02).'} "
+                        "Please upload a geography map, graph, diagram, or past-paper figure."
+                    ),
+                    marks=marks,
+                )
 
     # Hard relevance gate: only geography-related images are allowed for answering.
     relevance = geography_image_analysis_service.check_geography_image_relevance(base64_img, query)

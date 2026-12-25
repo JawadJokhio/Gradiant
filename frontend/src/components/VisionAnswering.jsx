@@ -20,6 +20,7 @@ export default function VisionAnswering({ onBack, initialSubject }) {
     const [answer, setAnswer] = useState(null)
     const [mathSolution, setMathSolution] = useState(null)
     const [extractedOcr, setExtractedOcr] = useState('')
+    const [ocrValidation, setOcrValidation] = useState({ status: 'idle' })
 
     const handleImageUpload = (e) => {
         const file = e.target.files?.[0]
@@ -30,6 +31,7 @@ export default function VisionAnswering({ onBack, initialSubject }) {
             reader.readAsDataURL(file)
             setAnswer(null)
             setExtractedOcr('')
+            setOcrValidation({ status: 'idle' })
         }
     }
 
@@ -158,18 +160,22 @@ export default function VisionAnswering({ onBack, initialSubject }) {
                                             <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none"></div>
                                         </div>
                                         <button
-                                            onClick={() => { setSelectedImage(null); setAnswer(null)
-            setExtractedOcr(''); }}
+                                            onClick={() => { setSelectedImage(null); setImageFile(null); setAnswer(null); setExtractedOcr(''); setOcrValidation({ status: 'idle' }); }}
                                             className="absolute top-8 right-8 p-3 bg-[var(--bg-card)]/90 backdrop-blur-md text-[var(--primary-purple)] rounded-2xl hover:bg-rose-500 dark:hover:bg-rose-600 hover:text-white transition-all shadow-xl"
                                         >
                                             <X size={20} />
                                         </button>
                                     </div>
-                                    <OCRViewer imageFile={imageFile} onTextExtracted={(text) => setExtractedOcr(text)} />
+                                    <OCRViewer
+                                        imageFile={imageFile}
+                                        subject={subject}
+                                        onTextExtracted={(text) => setExtractedOcr(text)}
+                                        onValidationChange={setOcrValidation}
+                                    />
                                     <button
                                         onClick={handleAnalyze}
-                                        disabled={isAnalyzing}
-                                        className="w-full py-6 bg-[var(--primary-purple)] hover:opacity-90 text-white dark:text-[#0f0a1e] rounded-[1.5rem] font-black text-sm uppercase tracking-[0.2em] flex items-center justify-center gap-3 shadow-2xl shadow-purple-900/40 dark:shadow-black/60 active:scale-[0.98] transition-all disabled:opacity-30"
+                                        disabled={isAnalyzing || ocrValidation.status === 'invalid'}
+                                        className="w-full py-6 bg-[var(--primary-purple)] hover:opacity-90 text-white dark:text-[#0f0a1e] rounded-[1.5rem] font-black text-sm uppercase tracking-[0.2em] flex items-center justify-center gap-3 shadow-2xl shadow-purple-900/40 dark:shadow-black/60 active:scale-[0.98] transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                                     >
                                         {isAnalyzing ? (
                                             <>
