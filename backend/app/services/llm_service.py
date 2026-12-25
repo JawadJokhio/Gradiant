@@ -20,8 +20,16 @@ class GroqProvider(BaseLLMProvider):
         if not api_key:
             raise ValueError("Groq API key is missing")
         self.client = Groq(api_key=api_key)
-        self.model = getattr(settings, "groq_model", "llama-3.3-70b-versatile")
-        self.fallback_models = [self.model, "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768", "gemma2-9b-it"]
+        self.model = getattr(settings, "groq_model", "openai/gpt-oss-120b")
+        self.fallback_models = [
+            self.model,
+            "openai/gpt-oss-120b",
+            "openai/gpt-oss-20b",
+            "llama-3.3-70b-versatile",
+            "llama-3.1-8b-instant",
+            "mixtral-8x7b-32768",
+            "gemma2-9b-it",
+        ]
 
     def generate(self, system_prompt: str, user_prompt: str, max_tokens: int = 2500, temperature: float = 0.3) -> str:
         last_error = None
@@ -44,7 +52,7 @@ class GroqProvider(BaseLLMProvider):
             except Exception as e:
                 last_error = e
                 err_str = str(e).lower()
-                if "model_not_found" in err_str or "404" in err_str or "does not exist" in err_str:
+                if any(marker in err_str for marker in ("model_not_found", "decommissioned", "404", "does not exist")):
                     continue
                 raise LLMProviderError(f"Groq generation failed: {str(e)}")
         raise LLMProviderError(f"Groq generation failed: {str(last_error)}")

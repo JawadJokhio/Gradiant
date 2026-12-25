@@ -16,10 +16,14 @@ pydantic
 pydantic-settings
 python-dotenv
 
-# ── Image & NLP / Utilities ──────────────────────────────────────────────────
-# Note: OCR on Render uses Gemini Vision (Tier 3 in ocr_service.py) via google-genai.
-# For optional offline EasyOCR/Tesseract locally, install requirements-local-ocr.txt.
+# EasyOCR works locally, but PyTorch exceeds Vercel's function bundle limit.
+# Vercel uses the existing Gemini Vision fallback for OCR.
+easyocr; platform_system == "Windows"
+# Tesseract wrapper – requires Tesseract binary installed separately
+pytesseract
+# Required for image loading
 Pillow
 nltk
 numpy
-
+torch; platform_system == "Windows"
+torchvision; platform_system == "Windows"
