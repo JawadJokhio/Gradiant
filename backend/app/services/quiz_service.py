@@ -88,6 +88,7 @@ Requirements:
 - syllabusTopic MUST be copied from APPROVED SYLLABUS SECTIONS.
 - Every question has exactly four distinct, plausible options keyed A, B, C, and D.
 - correctOption must identify the single unambiguously correct option.
+- Write all mathematical expressions in clean plain-text Unicode (e.g. π, ∞, ×, √, ∑, ², ³, ℚ, fractions like a/b), NEVER use raw LaTeX delimiters or commands like \\(...\\), \\[...\\], $, \\frac, or \\displaystyle.
 - Do not repeat questions or add explanations or answer text outside the JSON."""
 
         raw = self.llm.generate_response(
@@ -256,3 +257,66 @@ Requirements:
         if not isinstance(parsed, dict):
             raise ValueError("The quiz generator returned an invalid response.")
         return parsed
+
+
+def generate_assessment_question(
+    llm_service: LLMService,
+    subject: str,
+    marks_available: int,
+    topic: Optional[str] = None,
+    data_repository: Optional[DataRepository] = None,
+) -> dict:
+    """Generate one CAIE O-Level subjective exam question grounded in the syllabus and dataset."""
+    spec = resolve_syllabus(subject)
+    clean_topic = (topic or "").strip() or None
+    validate_topic_in_syllabus(clean_topic, spec)
+
+    helper = QuizService(llm_service, data_repository=data_repository)
+    dataset_context = helper._build_dataset_context(spec, clean_topic)
+    approved_topics_block = "\n".join(f"- {t}" for t in spec.topics)
+
+    system_prompt = (
+        f"You create one Cambridge O-Level subjective exam question strictly within "
+        f"{spec.title} ({spec.code}). Return only one valid JSON object."
+    )
+    context_section = (
+        f"\n\nAPPROVED REFERENCE CONTEXT FROM COURSE DATASET:\n{dataset_context}\n"
+        if dataset_context
+        else ""
+    )
+    user_prompt = f"""Create exactly 1 O-Level written exam question worth {marks_available} marks.
+
+Syllabus: {spec.title} ({spec.code})
+Topic: {clean_topic or "General"}
+Marks: {marks_available}
+
+APPROVED SYLLABUS SECTIONS:
+{approved_topics_block}{context_section}
+
+Return JSON only:
+{{
+  "question_text": "The exam question text",
+  "topic_tag": "Short topic label"
+}}
+
+Requirements:
+- Match the depth and command word appropriate for {marks_available} marks (e.g. Describe/Explain for 3-5 marks, Why/Analyze for 7 marks, Discuss/Evaluate/How important for 10-14 marks).
+- Stay strictly within {spec.title} ({spec.code}) and the requested topic ({clean_topic or "General"}).
+- Write math in clean Unicode (², ³, √, π, ×, a/b), never raw LaTeX delimiters."""
+
+    raw = llm_service.generate_response(system_prompt, user_prompt, temperature=0.35, max_tokens=500)
+    if "engines offline" in raw.lower():
+        raise RuntimeError(raw)
+
+    parsed = QuizService._parse_json(raw)
+    question_text = str(parsed.get("question_text") or "").strip()
+    if not question_text:
+        raise ValueError("Could not generate an assessment question.")
+
+    topic_tag = str(parsed.get("topic_tag") or clean_topic or "General").strip()
+    return {
+        "subject": spec.key,
+        "marks_available": marks_available,
+        "topic_tag": topic_tag,
+        "question_text": question_text,
+    }
